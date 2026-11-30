@@ -12,6 +12,7 @@
   --link: #00635d;
   --green: #409d69;
   --green-dark: #337f54;
+  --btn-dark: #24150a;
   --line: #e2ddd3;
   --ok: #2f7d4f;
   --ok-bg: #e9f5ec;
@@ -69,10 +70,10 @@ button, input, select { font: inherit; }
 .panel { background: var(--page); border: 1px solid var(--line); border-radius: 4px; padding: 20px; }
 
 /* ---- buttons & forms ---- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; border-radius: 3px; border: 1px solid #d6d0c4; background: var(--cream); color: var(--brown); font-weight: 700; font-size: 0.92rem; cursor: pointer; text-decoration: none; }
-.btn:hover { background: #ede8dc; text-decoration: none; }
-.btn-primary { background: var(--green); border-color: var(--green); color: #fff; }
-.btn-primary:hover { background: var(--green-dark); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--brown); background: #fff; color: var(--brown); font-weight: 700; font-size: 0.92rem; cursor: pointer; text-decoration: none; }
+.btn:hover { background: var(--cream); text-decoration: none; }
+.btn-primary { background: var(--brown); border-color: var(--brown); color: #fff; }
+.btn-primary:hover { background: var(--btn-dark); border-color: var(--btn-dark); }
 .btn-lg { padding: 11px 22px; font-size: 1rem; }
 .btn:disabled { opacity: 0.55; cursor: default; }
 .btn-google { background: #fff; color: #3c4043; border-color: #dadce0; width: 100%; padding: 10px; }
@@ -292,3 +293,4 @@ input:not([type]), input[type='text'], input[type='email'], input[type='password
   .chapter { flex-wrap: wrap; }
   .ch-action { width: 100%; }
 }
+.doc-kind { margin: 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
