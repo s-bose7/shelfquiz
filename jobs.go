@@ -73,7 +73,7 @@ func (a *App) splitOne(ctx context.Context) bool {
 		fail("Could not read this PDF. It may be damaged or password-protected.", nil)
 		return true
 	}
-	secs, err := splitBook(jctx, path, pages, a.maxChars)
+	kind, secs, err := splitDocument(jctx, path, a.maxChars)
 	if err != nil {
 		if ctx.Err() != nil { // shutting down: leave it for the next start
 			return true
@@ -94,12 +94,12 @@ func (a *App) splitOne(ctx context.Context) bool {
 	for i, s := range secs {
 		if _, err := tx.Exec(ctx, `INSERT INTO quizzes(upload_id,position,title,auto_title,page_from,page_to,source_text,num_questions,status)
 			VALUES($1,$2,$3,$4,$5,$6,$7,$8,'queued')`, id, i, s.Title, s.Auto, s.From, s.To, s.Text, questionCount(s.Text)); err != nil {
-			fail("Could not save the chapters.", err)
+			fail("Could not save the sections.", err)
 			return true
 		}
 	}
-	if _, err := tx.Exec(ctx, `UPDATE uploads SET status='processing', pages=$2 WHERE id=$1`, id, pages); err != nil || tx.Commit(ctx) != nil {
-		fail("Could not save the chapters.", err)
+	if _, err := tx.Exec(ctx, `UPDATE uploads SET status='processing', pages=$2, doc_type=$3 WHERE id=$1`, id, pages, kind); err != nil || tx.Commit(ctx) != nil {
+		fail("Could not save the sections.", err)
 		return true
 	}
 	for range secs {
@@ -112,13 +112,13 @@ func (a *App) splitOne(ctx context.Context) bool {
 
 func (a *App) generateOne(ctx context.Context) bool {
 	var id, uploadID int64
-	var title, text, book string
+	var title, text, book, kind string
 	var n, from, to int
 	var auto bool
 	err := a.db.QueryRow(ctx, `UPDATE quizzes z SET status='processing', tries=tries+1 WHERE id=(
 		SELECT id FROM quizzes WHERE status='queued' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1)
 		RETURNING z.id,z.upload_id,z.title,z.source_text,z.num_questions,z.auto_title,z.page_from,z.page_to,
-		(SELECT book_title FROM uploads WHERE id=z.upload_id)`).Scan(&id, &uploadID, &title, &text, &n, &auto, &from, &to, &book)
+		(SELECT book_title FROM uploads WHERE id=z.upload_id),(SELECT doc_type FROM uploads WHERE id=z.upload_id)`).Scan(&id, &uploadID, &title, &text, &n, &auto, &from, &to, &book, &kind)
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) && ctx.Err() == nil {
 			log.Printf("claim quiz: %v", err)
@@ -132,12 +132,12 @@ func (a *App) generateOne(ctx context.Context) bool {
 	}
 	jctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
-	quiz, err := a.llm.GenerateQuiz(jctx, book, title, text, n)
+	quiz, err := a.llm.GenerateQuiz(jctx, book, kind, title, text, n)
 	if err != nil {
 		if ctx.Err() != nil {
 			return true // shutting down: startup re-queues it
 		}
-		fail("The quiz for this chapter could not be written. Retry it.", err)
+		fail("The quiz for this section could not be written. Retry it.", err)
 		return true
 	}
 	if auto {
@@ -170,7 +170,7 @@ func (a *App) refreshUpload(id int64) {
 		              WHEN EXISTS (SELECT 1 FROM quizzes WHERE upload_id=u.id AND status='ready') THEN 'ready'
 		              ELSE 'failed' END,
 		error = CASE WHEN EXISTS (SELECT 1 FROM quizzes WHERE upload_id=u.id AND status IN ('queued','processing','ready')) THEN ''
-		             ELSE 'No chapter quiz could be written. Retry the chapters from the book page.' END,
+		             ELSE 'No section quiz could be written. Retry them from the document page.' END,
 		ready_at = CASE WHEN EXISTS (SELECT 1 FROM quizzes WHERE upload_id=u.id AND status='ready') THEN coalesce(u.ready_at, now()) END
 		WHERE id=$1`, id)
 	if err != nil {

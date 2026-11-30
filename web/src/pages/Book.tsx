@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, date, type Chapter, type Upload } from '../api'
 import { Badge, BookCover, Stars } from '../components/ui'
-import { startQuiz } from './Uploads'
+import { DOC_LABEL, startQuiz, unitWord } from './Uploads'
 
 const PASS = 95
 
@@ -42,24 +42,24 @@ export default function Book() {
         <BookCover title={u.bookTitle} size="lg" />
         <div className="book-info">
           <h1>{u.bookTitle}</h1>
-          <p className="muted">{u.pages} pages · {chapters.length} chapters · {u.numQuestions} questions · uploaded {date(u.createdAt)}</p>
+          <p className="muted">{chapters.length > 0 && <>{DOC_LABEL[u.docType]} · </>}{u.pages} pages · {chapters.length} {unitWord(u, chapters.length)} · {u.numQuestions} questions · uploaded {date(u.createdAt)}</p>
           {chapters.length > 0 && (
             <>
               <div className="mastery">
                 <div className="progress" aria-hidden="true"><i style={{ width: `${(100 * mastered) / chapters.length}%` }} /></div>
-                <span><b>{mastered}</b> of {chapters.length} chapters at {PASS}%+</span>
+                <span><b>{mastered}</b> of {chapters.length} {unitWord(u, chapters.length)} at {PASS}%+</span>
               </div>
-              {working && <p className="muted small">Writing chapter quizzes: {u.chaptersReady} of {chapters.length} ready. You can start the ready ones now.</p>}
+              {working && <p className="muted small">Writing quizzes: {u.chaptersReady} of {chapters.length} {unitWord(u, chapters.length)} ready. You can start the ready ones now.</p>}
             </>
           )}
           {u.status === 'failed' && u.error && <p className="form-error">{u.error}</p>}
-          {working && chapters.length === 0 && <p className="muted">Finding the chapters in this book…</p>}
+          {working && chapters.length === 0 && <p className="muted">Finding the sections in this document…</p>}
           <Link to="/uploads" className="link small">← All uploads</Link>
         </div>
       </section>
 
       {error && <p className="form-error">{error}</p>}
-      <h2 className="section-title">Chapters</h2>
+      <h2 className="section-title">{chapters.length > 0 ? unitWord(u)[0].toUpperCase() + unitWord(u).slice(1) : 'Sections'}</h2>
       <ol className="chapters">
         {chapters.map(c => (
           <li key={c.id} className="chapter">

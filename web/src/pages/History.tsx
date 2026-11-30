@@ -22,7 +22,7 @@ export default function History() {
       <Filters value={filter} onChange={setFilter} options={['all', 'pending', 'taken']} counts={counts} />
       {error && <p className="form-error">{error}</p>}
       {list === null ? <p className="muted">Loading…</p> : shown.length === 0 ? (
-        <Empty title={list.length ? 'Nothing here' : 'No quizzes taken yet'}>{!list.length && <p>Open a book from <Link to="/uploads">My Uploads</Link> and take its quiz.</p>}</Empty>
+        <Empty title={list.length ? 'Nothing here' : 'No quizzes taken yet'}>{!list.length && <p>Open a document from <Link to="/uploads">My Uploads</Link> and take its quiz.</p>}</Empty>
       ) : (
         <ul className="cards">
           {shown.map(a => {

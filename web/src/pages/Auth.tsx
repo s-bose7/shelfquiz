@@ -33,7 +33,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
     <div className="auth">
       <div className="auth-intro">
         <h1>{mode === 'login' ? 'Welcome back to your shelf.' : 'Remember what you read.'}</h1>
-        <p>Upload a book, get a quiz written from its pages, and retake it until the ideas stick.</p>
+        <p>Upload a book, paper or report, get quizzes written from its pages, and retake it until the ideas stick.</p>
       </div>
       <div className="auth-card">
         <h2>{mode === 'login' ? 'Sign in' : 'Create your account'}</h2>

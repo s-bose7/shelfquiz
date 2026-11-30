@@ -12,9 +12,15 @@ export async function startQuiz(quizId: number): Promise<number> {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
+export const unitWord = (u: Pick<Upload, 'docType'>, n = 2) => (u.docType === 'book' ? 'chapter' : 'section') + (n === 1 ? '' : 's')
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const DOC_LABEL = { book: 'Book', paper: 'Research paper', report: 'Report' } as const
+
+// eslint-disable-next-line react-refresh/only-export-components
 export function chapterLine(u: Upload): string {
-  if (u.chapters === 0) return u.status === 'processing' ? 'Finding chapters…' : ''
-  const parts = [`${u.chaptersReady} of ${u.chapters} chapter quizzes ready`]
+  if (u.chapters === 0) return u.status === 'processing' ? 'Finding the sections…' : ''
+  const parts = [`${u.chaptersReady} of ${u.chapters} ${unitWord(u, 1)} quizzes ready`]
   if (u.chaptersFailed) parts.push(`${u.chaptersFailed} failed`)
   return parts.join(' · ')
 }
@@ -40,12 +46,12 @@ export default function Uploads() {
     <div className="listing">
       <div className="listing-head">
         <h1 className="page-title">My Uploads</h1>
-        <Link to="/" className="btn btn-primary">Upload a book</Link>
+        <Link to="/" className="btn btn-primary">Upload a PDF</Link>
       </div>
       <Filters value={filter} onChange={setFilter} options={['all', 'processing', 'failed']} counts={{ all: list?.length ?? 0, processing: list?.filter(u => u.status === 'processing').length ?? 0, failed: list?.filter(u => u.status === 'failed').length ?? 0 }} />
       {error && <p className="form-error">{error}</p>}
       {list === null ? <p className="muted">Loading…</p> : shown.length === 0 ? (
-        <Empty title={list.length ? 'Nothing here' : 'No uploads yet'}>{!list.length && <p>Upload a book PDF from the <Link to="/">home page</Link> to get your first quiz.</p>}</Empty>
+        <Empty title={list.length ? 'Nothing here' : 'No uploads yet'}>{!list.length && <p>Upload a PDF from the <Link to="/">home page</Link> to get your first quiz.</p>}</Empty>
       ) : (
         <ul className="cards">
           {shown.map(u => (
@@ -54,6 +60,7 @@ export default function Uploads() {
               <div className="card-body">
                 {uploadBadge(u) && <div className="card-top"><Badge kind={uploadBadge(u)!} /></div>}
                 <h3 className="book-title">{u.bookTitle}</h3>
+                {u.chapters > 0 && <p className="doc-kind">{DOC_LABEL[u.docType]}</p>}
                 <p className="quiz-name">{chapterLine(u)}</p>
                 {u.status === 'failed' && <p className="form-error small">{u.error}</p>}
                 <dl className="meta">
@@ -65,7 +72,7 @@ export default function Uploads() {
                 </dl>
               </div>
               <div className="card-actions">
-                {u.chaptersReady > 0 && <Link className="btn btn-primary" to={`/books/${u.id}`}>Open chapters</Link>}
+                {u.chaptersReady > 0 && <Link className="btn btn-primary" to={`/books/${u.id}`}>Open</Link>}
               </div>
             </li>
           ))}

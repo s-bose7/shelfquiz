@@ -1,6 +1,6 @@
 # Shelfquiz
 
-Upload a book PDF. Shelfquiz splits it into chapters and an LLM writes a multiple-choice quiz for each one. Retake any chapter as often as you like until the ideas stick, and track every score.
+Upload a PDF: a book, research paper or report. Shelfquiz splits it into chapters or sections and an LLM writes a multiple-choice quiz for each one. Retake any chapter as often as you like until the ideas stick, and track every score.
 
 ## Features
 
@@ -11,8 +11,11 @@ Upload a book PDF. Shelfquiz splits it into chapters and an LLM writes a multipl
 - [x] Profile page (edit name, sign-in methods, reading stats) and sign out, top-right account menu
 - [x] Upload a PDF (up to 50 MB) from the home page, drag and drop
 - [x] Processing dialog that opens the quizzes as soon as the first chapter is ready
-- [x] Split books into chapters using the PDF's table of contents (falls back to 25-page parts)
-- [x] One quiz per chapter, sized to the chapter (about one question per 1.5 pages, 5 to 25)
+- [x] Any PDF: books split by chapter (PDF table of contents); research papers and reports split by their headings (bookmarks, else font size and bold, else numbered or standard headings like Abstract / Methods / Results)
+- [x] Tiny sections merged into their neighbour, huge ones split by sub-headings or at paragraph breaks; references, index, contents and similar skipped
+- [x] Page headers, footers and page numbers stripped before the text reaches the LLM
+- [x] Document type detected (book, research paper, report) and the prompt tuned to it
+- [x] One quiz per chapter or section, sized to its length (about one question per 1.5 pages, 3 to 25)
 - [x] Quiz page: one question at a time, Previous / Next, submit each answer, instant right/wrong with an explanation, running score at the top
 - [x] Final score, time taken and a review of every question
 - [x] Resume an unfinished quiz where you left off
@@ -26,7 +29,6 @@ Upload a book PDF. Shelfquiz splits it into chapters and an LLM writes a multipl
 - [x] Docker: one app image plus Postgres
 
 ### Planned
-- [ ] Any PDF, not just books: split research papers and reports by their headings, merge tiny sections, split huge ones, strip page headers and footers, prompt tuned to the document type
 - [ ] "Practice my mistakes": a quiz of every question you ever got wrong in a document
 - [ ] "Due today": missed questions come back after a day, correct ones after a week, then a month
 - [ ] Flag a bad question (remove or rewrite it)
@@ -116,7 +118,7 @@ Browser (React SPA) ──/api──▶ Go server ──▶ Postgres (users, ses
                                  └─▶ LLM /chat/completions : chapter text → quiz JSON
 ```
 
-Files: `main.go` routes and config · `db.go` schema · `auth.go` password sign-in, sessions, rate limit · `oauth.go` Google sign-in · `uploads.go` upload and book/chapter API · `split.go` chapter detection and text extraction · `jobs.go` background workers · `llm.go` provider-neutral LLM client, prompt, retries · `quiz.go` attempts and answers · `shuffle.go` per-attempt option order · `web/` React app.
+Files: `main.go` routes and config · `db.go` schema · `auth.go` password sign-in, sessions, rate limit · `oauth.go` Google sign-in · `uploads.go` upload and book/chapter API · `split.go` section detection, header/footer stripping, size balancing, document type · `jobs.go` background workers · `llm.go` provider-neutral LLM client, prompt, retries · `quiz.go` attempts and answers · `shuffle.go` per-attempt option order · `web/` React app.
 
 ## Corporate networks
 

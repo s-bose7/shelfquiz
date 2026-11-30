@@ -63,7 +63,8 @@ export default function Home() {
               </>
             ) : (
               <div className="dz-empty">
-                <strong>Drop a book PDF here</strong>
+                <strong>Drop a PDF here</strong>
+                <span className="muted">A book, research paper or report</span>
                 <span className="muted">or</span>
                 <button type="button" className="btn" onClick={() => input.current?.click()}>Browse files</button>
                 <span className="muted small">PDF with selectable text, up to 50 MB</span>
@@ -71,8 +72,8 @@ export default function Home() {
             )}
             <input ref={input} id="pdf" type="file" accept="application/pdf,.pdf" hidden onChange={e => pick(e.target.files?.[0])} />
           </div>
-          <label>Book title<input id="title" value={title} onChange={e => setTitle(e.target.value)} placeholder="Taken from the file name" /></label>
-          <p className="muted small hint">Each chapter gets its own quiz, sized to the chapter's length.</p>
+          <label>Title<input id="title" value={title} onChange={e => setTitle(e.target.value)} placeholder="Taken from the file name" /></label>
+          <p className="muted small hint">Books are split by chapter, papers and reports by their headings. Each part gets its own quiz, sized to its length.</p>
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="btn btn-primary btn-lg" disabled={!file || !!job}>Upload and create quiz</button>
         </form>
@@ -80,7 +81,7 @@ export default function Home() {
 
       <aside className="home-side">
         <div className="side-head"><h2 className="side-title">Recently added</h2><Link to="/uploads">See all</Link></div>
-        {recent.length === 0 ? <p className="muted">Your uploaded books show up here.</p> : (
+        {recent.length === 0 ? <p className="muted">Your uploads show up here.</p> : (
           <ul className="mini-shelf">
             {recent.map(u => (
               <li key={u.id}>
@@ -131,7 +132,7 @@ function ProcessingModal({ job, onUpdate, onClose }: { job: Upload; onUpdate: (u
             <p className="muted">{chapterLine(job) || <>Reading <em>{job.bookTitle}</em>…</>}</p>
             {job.status === 'processing' && <div className="loader" aria-hidden="true"><span /><span /><span /></div>}
             {ready && <button className="btn btn-primary btn-lg" onClick={() => nav(`/books/${job.id}`)} autoFocus>Go to quiz</button>}
-            {job.status === 'processing' && <p className="muted small">{ready ? 'The first chapters are ready. The rest keep going in the background.' : 'One quiz per chapter. Long books take a few minutes.'}</p>}
+            {job.status === 'processing' && <p className="muted small">{ready ? 'The first parts are ready. The rest keep going in the background.' : 'One quiz per chapter or section. Long documents take a few minutes.'}</p>}
             <button className="link" onClick={onClose}>{ready ? 'Take it later' : 'Close and check My Uploads later'}</button>
           </>
         )}

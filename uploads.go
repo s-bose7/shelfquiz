@@ -15,6 +15,7 @@ const maxUpload = 50 << 20
 type UploadView struct {
 	ID             int64      `json:"id"`
 	BookTitle      string     `json:"bookTitle"`
+	DocType        string     `json:"docType"` // book | paper | report
 	FileName       string     `json:"fileName"`
 	FileSize       int64      `json:"fileSize"`
 	Pages          int        `json:"pages"`
@@ -45,7 +46,7 @@ type ChapterView struct {
 }
 
 // splitting is an internal stage; the UI only knows processing/ready/failed
-const uploadSelect = `SELECT u.id,u.book_title,u.file_name,u.file_size,u.pages,
+const uploadSelect = `SELECT u.id,u.book_title,u.doc_type,u.file_name,u.file_size,u.pages,
 	CASE WHEN u.status='splitting' THEN 'processing' ELSE u.status END,u.error,u.created_at,u.ready_at,
 	(SELECT count(*) FROM quizzes z WHERE z.upload_id=u.id),
 	(SELECT count(*) FROM quizzes z WHERE z.upload_id=u.id AND z.status='ready'),
@@ -56,7 +57,7 @@ const uploadSelect = `SELECT u.id,u.book_title,u.file_name,u.file_size,u.pages,
 
 func scanUpload(row interface{ Scan(...any) error }) (UploadView, error) {
 	var v UploadView
-	err := row.Scan(&v.ID, &v.BookTitle, &v.FileName, &v.FileSize, &v.Pages, &v.Status, &v.Error, &v.CreatedAt, &v.ReadyAt,
+	err := row.Scan(&v.ID, &v.BookTitle, &v.DocType, &v.FileName, &v.FileSize, &v.Pages, &v.Status, &v.Error, &v.CreatedAt, &v.ReadyAt,
 		&v.Chapters, &v.ChaptersReady, &v.ChaptersFailed, &v.NumQuestions, &v.Taken)
 	return v, err
 }

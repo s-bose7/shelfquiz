@@ -4,7 +4,7 @@ export type User = {
 }
 export type Stats = { uploads: number; attempts: number; completed: number; avgScore: number; questionsAnswered: number }
 export type Upload = {
-  id: number; bookTitle: string; fileName: string; fileSize: number; pages: number
+  id: number; bookTitle: string; docType: 'book' | 'paper' | 'report'; fileName: string; fileSize: number; pages: number
   status: 'processing' | 'ready' | 'failed'; error: string; createdAt: string; readyAt: string | null
   chapters: number; chaptersReady: number; chaptersFailed: number; numQuestions: number; timesTaken: number
 }

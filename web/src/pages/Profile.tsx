@@ -46,7 +46,7 @@ export default function Profile() {
       </section>
       <h2 className="section-title">Reading stats</h2>
       <div className="stats">
-        <div className="panel stat"><span className="big">{stats.uploads}</span><span>books uploaded</span></div>
+        <div className="panel stat"><span className="big">{stats.uploads}</span><span>documents uploaded</span></div>
         <div className="panel stat"><span className="big">{stats.completed}</span><span>quizzes finished</span></div>
         <div className="panel stat"><span className="big">{stats.questionsAnswered}</span><span>questions answered</span></div>
         <div className="panel stat"><span className="big">{Math.round(stats.avgScore)}%</span><span>average score</span></div>

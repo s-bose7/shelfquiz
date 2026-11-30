@@ -137,7 +137,7 @@ function Result({ data, onRetake }: { data: Data; onRetake: () => void }) {
           <p className="muted">{a.bookTitle}</p>
           <div className="final"><span className="big">{a.correct}<small>/{a.total}</small></span><span className="pctbig">{score}%</span></div>
           <p className="rating"><Stars score={score} /> <span>Time taken {duration(a.startedAt, a.finishedAt)}</span></p>
-          <p>{score >= 95 ? 'You know this book. Retake it in a week to keep it that way.' : score >= 70 ? 'Solid. Review the misses below, then retake.' : 'Worth another read of the parts you missed, then retake.'}</p>
+          <p>{score >= 95 ? 'You know this. Retake it in a week to keep it that way.' : score >= 70 ? 'Solid. Review the misses below, then retake.' : 'Worth another read of the parts you missed, then retake.'}</p>
           <div className="row"><button className="btn btn-primary" onClick={onRetake}>Retake quiz</button><Link className="btn" to={`/books/${a.uploadId}`}>All chapters</Link><Link className="btn" to="/history">Quiz History</Link></div>
         </div>
       </div>
