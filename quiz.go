@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -19,7 +20,22 @@ type AttemptView struct {
 	Answered   int        `json:"answered"`
 	StartedAt  time.Time  `json:"startedAt"`
 	FinishedAt *time.Time `json:"finishedAt"`
+	ActiveSecs *int       `json:"activeSeconds"` // nil until finished
 }
+
+// idleCap: a gap between quiz steps longer than this counts as a break, not quiz time.
+const idleCap = 300
+
+// activeSecsSQL sums the gaps start -> each answer -> finish, each capped at idleCap,
+// so leaving a quiz open overnight does not count. Attempts with answers recorded
+// before answer times existed get min(clock time, idleCap per answered question).
+var activeSecsSQL = fmt.Sprintf(`CASE WHEN a.finished_at IS NULL THEN NULL
+	WHEN EXISTS (SELECT 1 FROM answers x WHERE x.attempt_id=a.id AND x.answered_at IS NULL)
+	  THEN least(extract(epoch FROM a.finished_at-a.started_at), %[1]d*greatest(a.answered,1))::int
+	ELSE (SELECT coalesce(sum(least(g, %[1]d)) FILTER (WHERE g IS NOT NULL),0)::int FROM (
+	  SELECT extract(epoch FROM t - lag(t) OVER (ORDER BY t)) g FROM (
+	    SELECT a.started_at t UNION ALL SELECT x.answered_at FROM answers x WHERE x.attempt_id=a.id UNION ALL SELECT a.finished_at) ts) gaps)
+	END`, idleCap)
 
 // QuestionView indexes options as displayed, which is shuffled per attempt.
 type QuestionView struct {
@@ -31,12 +47,13 @@ type QuestionView struct {
 	Explanation string   `json:"explanation"` // revealed only after answering
 }
 
-const attemptCols = `a.id,a.quiz_id,a.upload_id,u.book_title,z.title,a.total,a.correct,a.answered,a.started_at,a.finished_at`
+var attemptCols = `a.id,a.quiz_id,a.upload_id,u.book_title,z.title,a.total,a.correct,a.answered,a.started_at,a.finished_at,` + activeSecsSQL
+
 const attemptFrom = ` FROM attempts a JOIN quizzes z ON z.id=a.quiz_id JOIN uploads u ON u.id=a.upload_id`
 
 func scanAttempt(row pgx.Row) (AttemptView, error) {
 	var v AttemptView
-	err := row.Scan(&v.ID, &v.QuizID, &v.UploadID, &v.BookTitle, &v.QuizTitle, &v.Total, &v.Correct, &v.Answered, &v.StartedAt, &v.FinishedAt)
+	err := row.Scan(&v.ID, &v.QuizID, &v.UploadID, &v.BookTitle, &v.QuizTitle, &v.Total, &v.Correct, &v.Answered, &v.StartedAt, &v.FinishedAt, &v.ActiveSecs)
 	return v, err
 }
 
@@ -130,7 +147,11 @@ func (a *App) handleGetAttempt(w http.ResponseWriter, r *http.Request, u *User) 
 		}
 		qs = append(qs, q)
 	}
-	writeJSON(w, 200, map[string]any{"attempt": att, "questions": qs})
+	// an unfinished retake of the same quiz, so a review page can offer "Continue"
+	var open *int64
+	a.db.QueryRow(ctx, `SELECT id FROM attempts WHERE quiz_id=$1 AND user_id=$2 AND finished_at IS NULL AND id<>$3 ORDER BY started_at DESC LIMIT 1`,
+		att.QuizID, u.ID, att.ID).Scan(&open)
+	writeJSON(w, 200, map[string]any{"attempt": att, "questions": qs, "openAttempt": open})
 }
 
 func (a *App) handleAnswer(w http.ResponseWriter, r *http.Request, u *User) {

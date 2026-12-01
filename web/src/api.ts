@@ -11,11 +11,11 @@ export type Upload = {
 export type Chapter = {
   id: number; position: number; title: string; pageFrom: number; pageTo: number; numQuestions: number
   status: 'queued' | 'processing' | 'ready' | 'failed'; error: string; timesTaken: number
-  bestScore: number | null; lastScore: number | null; openAttempt: number | null
+  bestScore: number | null; lastScore: number | null; openAttempt: number | null; lastAttempt: number | null
 }
 export type Attempt = {
   id: number; quizId: number; uploadId: number; bookTitle: string; quizTitle: string; total: number; correct: number
-  answered: number; startedAt: string; finishedAt: string | null
+  answered: number; startedAt: string; finishedAt: string | null; activeSeconds: number | null
 }
 export type Question = {
   id: number; prompt: string; options: string[]; choice: number | null; answer: number | null; explanation: string
@@ -46,7 +46,11 @@ export const pct = (n: number, d: number) => (d ? Math.round((100 * n) / d) : 0)
 
 export function duration(from: string, to: string | null): string {
   if (!to) return '—'
-  const s = Math.max(0, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 1000))
+  return seconds(Math.round((new Date(to).getTime() - new Date(from).getTime()) / 1000))
+}
+
+export function seconds(total: number): string {
+  const s = Math.max(0, Math.round(total))
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60
   if (h) return `${h}h ${m}m`
   return m ? `${m}m ${sec}s` : `${sec}s`

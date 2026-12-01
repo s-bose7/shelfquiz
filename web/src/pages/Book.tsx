@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, date, type Chapter, type Upload } from '../api'
 import { Badge, BookCover, Stars } from '../components/ui'
 import { DOC_LABEL, startQuiz, unitWord } from './Uploads'
+import { LoadError } from '../components/StatusPage'
 
 const PASS = 95
 
@@ -10,10 +11,11 @@ export default function Book() {
   const { id } = useParams()
   const [data, setData] = useState<{ upload: Upload; chapters: Chapter[] } | null>(null)
   const [error, setError] = useState('')
+  const [loadErr, setLoadErr] = useState<unknown>(null)
   const [busy, setBusy] = useState<number | null>(null)
   const nav = useNavigate()
 
-  const load = useCallback(() => api<{ upload: Upload; chapters: Chapter[] }>(`/api/uploads/${id}`).then(setData).catch(e => setError(e.message)), [id])
+  const load = useCallback(() => api<{ upload: Upload; chapters: Chapter[] }>(`/api/uploads/${id}`).then(d => { setData(d); setLoadErr(null) }).catch(setLoadErr), [id])
   useEffect(() => { load() }, [load])
   const working = data?.upload.status === 'processing'
   useEffect(() => {
@@ -22,7 +24,7 @@ export default function Book() {
     return () => clearInterval(t)
   }, [working, load])
 
-  if (error && !data) return <p className="form-error">{error}</p>
+  if (loadErr && !data) return <LoadError err={loadErr} />
   if (!data) return <p className="muted">Loading…</p>
   const { upload: u, chapters } = data
   const mastered = chapters.filter(c => (c.lastScore ?? 0) >= PASS).length
@@ -78,11 +80,11 @@ export default function Book() {
               {c.status === 'failed' && <p className="form-error small">{c.error}</p>}
             </div>
             <div className="ch-action">
-              {c.status === 'ready' && (
-                <button className={`btn${c.openAttempt || !c.timesTaken ? ' btn-primary' : ''}`} onClick={() => take(c)} disabled={busy === c.id}>
-                  {c.openAttempt ? 'Continue' : c.timesTaken ? 'Retake' : 'Take quiz'}
-                </button>
-              )}
+              {c.status === 'ready' && (c.openAttempt
+                ? <button className="btn btn-primary" onClick={() => take(c)} disabled={busy === c.id}>Continue</button>
+                : c.lastAttempt
+                  ? <Link className="btn" to={`/quiz/${c.lastAttempt}`}>Review</Link>
+                  : <button className="btn btn-primary" onClick={() => take(c)} disabled={busy === c.id}>Take quiz</button>)}
               {c.status === 'failed' && <button className="btn" onClick={() => retry(c)} disabled={busy === c.id}>Retry</button>}
             </div>
           </li>

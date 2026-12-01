@@ -90,6 +90,9 @@ CREATE INDEX IF NOT EXISTS quizzes_upload ON quizzes(upload_id, position);
 CREATE INDEX IF NOT EXISTS quizzes_queue ON quizzes(status, id);
 ALTER TABLE uploads ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ;
 ALTER TABLE uploads ADD COLUMN IF NOT EXISTS doc_type TEXT NOT NULL DEFAULT 'book';
+-- answer times give active quiz time; rows from before this column stay NULL
+ALTER TABLE answers ADD COLUMN IF NOT EXISTS answered_at TIMESTAMPTZ;
+ALTER TABLE answers ALTER COLUMN answered_at SET DEFAULT now();
 ALTER TABLE uploads DROP CONSTRAINT IF EXISTS uploads_status_check;
 ALTER TABLE uploads ADD CONSTRAINT uploads_status_check CHECK (status IN ('splitting','processing','ready','failed'));
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS quiz_id BIGINT REFERENCES quizzes(id) ON DELETE CASCADE;

@@ -42,7 +42,8 @@ type ChapterView struct {
 	Taken        int    `json:"timesTaken"`
 	BestScore    *int   `json:"bestScore"`
 	LastScore    *int   `json:"lastScore"`
-	OpenAttempt  *int64 `json:"openAttempt"`
+	OpenAttempt  *int64 `json:"openAttempt"` // unfinished attempt to continue
+	LastAttempt  *int64 `json:"lastAttempt"` // latest finished attempt, for review
 }
 
 // splitting is an internal stage; the UI only knows processing/ready/failed
@@ -150,7 +151,8 @@ func (a *App) handleGetUpload(w http.ResponseWriter, r *http.Request, u *User) {
 		(SELECT count(*) FROM attempts a WHERE a.quiz_id=z.id AND a.finished_at IS NOT NULL),
 		(SELECT max(100*a.correct/NULLIF(a.total,0)) FROM attempts a WHERE a.quiz_id=z.id AND a.finished_at IS NOT NULL),
 		(SELECT 100*a.correct/NULLIF(a.total,0) FROM attempts a WHERE a.quiz_id=z.id AND a.finished_at IS NOT NULL ORDER BY a.finished_at DESC LIMIT 1),
-		(SELECT a.id FROM attempts a WHERE a.quiz_id=z.id AND a.finished_at IS NULL ORDER BY a.started_at DESC LIMIT 1)
+		(SELECT a.id FROM attempts a WHERE a.quiz_id=z.id AND a.finished_at IS NULL ORDER BY a.started_at DESC LIMIT 1),
+		(SELECT a.id FROM attempts a WHERE a.quiz_id=z.id AND a.finished_at IS NOT NULL ORDER BY a.finished_at DESC LIMIT 1)
 		FROM quizzes z WHERE z.upload_id=$1 ORDER BY z.position`, v.ID)
 	if err != nil {
 		writeErr(w, 500, "Could not load chapters.")
@@ -161,7 +163,7 @@ func (a *App) handleGetUpload(w http.ResponseWriter, r *http.Request, u *User) {
 	for rows.Next() {
 		var c ChapterView
 		if err := rows.Scan(&c.ID, &c.Position, &c.Title, &c.PageFrom, &c.PageTo, &c.NumQuestions, &c.Status, &c.Error,
-			&c.Taken, &c.BestScore, &c.LastScore, &c.OpenAttempt); err != nil {
+			&c.Taken, &c.BestScore, &c.LastScore, &c.OpenAttempt, &c.LastAttempt); err != nil {
 			writeErr(w, 500, "Could not load chapters.")
 			return
 		}

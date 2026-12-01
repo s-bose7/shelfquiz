@@ -104,7 +104,7 @@ func TestTextCutsAndClassify(t *testing.T) {
 func TestTidyTitleAndCounts(t *testing.T) {
 	for in, want := range map[string]string{
 		"CHAPTER ONE 1. I SHOULD HAVE BEEN A STATISTIC": "Chapter 1: I Should Have Been A Statistic",
-		"3.2  Results":                                  "3.2 Results",
+		"3.2  Results": "3.2 Results",
 	} {
 		if got := tidyTitle(in); got != want {
 			t.Errorf("tidyTitle(%q) = %q", in, got)

@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, duration, pct, type Attempt, type Question } from '../api'
+import { api, pct, seconds, type Attempt, type Question } from '../api'
 import { BookCover, Stars } from '../components/ui'
 import { startQuiz } from './Uploads'
+import { LoadError } from '../components/StatusPage'
 
-type Data = { attempt: Attempt; questions: Question[] }
+type Data = { attempt: Attempt; questions: Question[]; openAttempt?: number | null }
 const LETTERS = ['A', 'B', 'C', 'D']
 
 export default function QuizPage() {
   const { id } = useParams()
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
+  const [loadErr, setLoadErr] = useState<unknown>(null)
   const [idx, setIdx] = useState(0)
   const [picked, setPicked] = useState<Record<number, number>>({}) // choice before submitting
   const [busy, setBusy] = useState(false)
@@ -23,10 +25,10 @@ export default function QuizPage() {
       setData(d)
       const firstOpen = d.questions.findIndex(q => q.choice === null)
       setIdx(firstOpen < 0 ? 0 : firstOpen) // resume where they left off
-    }).catch(e => setError(e.message))
+    }).catch(setLoadErr)
   }, [id])
 
-  if (error && !data) return <p className="form-error">{error}</p>
+  if (loadErr && !data) return <LoadError err={loadErr} />
   if (!data) return <p className="muted">Loading quiz…</p>
   const { attempt, questions } = data
   if (attempt.finishedAt) return <Result data={data} onRetake={async () => nav(`/quiz/${await startQuiz(attempt.quizId)}`)} />
@@ -136,9 +138,9 @@ function Result({ data, onRetake }: { data: Data; onRetake: () => void }) {
           <h1>{a.quizTitle}</h1>
           <p className="muted">{a.bookTitle}</p>
           <div className="final"><span className="big">{a.correct}<small>/{a.total}</small></span><span className="pctbig">{score}%</span></div>
-          <p className="rating"><Stars score={score} /> <span>Time taken {duration(a.startedAt, a.finishedAt)}</span></p>
+          <p className="rating"><Stars score={score} /> <span>Time taken {seconds(a.activeSeconds ?? 0)}</span></p>
           <p>{score >= 95 ? 'You know this. Retake it in a week to keep it that way.' : score >= 70 ? 'Solid. Review the misses below, then retake.' : 'Worth another read of the parts you missed, then retake.'}</p>
-          <div className="row"><button className="btn btn-primary" onClick={onRetake}>Retake quiz</button><Link className="btn" to={`/books/${a.uploadId}`}>All chapters</Link><Link className="btn" to="/history">Quiz History</Link></div>
+          <div className="row"><button className="btn btn-primary" onClick={onRetake}>{data.openAttempt ? 'Continue quiz' : 'Retake quiz'}</button><Link className="btn" to={`/books/${a.uploadId}`}>All chapters</Link><Link className="btn" to="/history">Quiz History</Link></div>
         </div>
       </div>
       <h2 className="section-title">Review</h2>
