@@ -1,3 +1,4 @@
+import Mascot from './Mascot'
 import type { User } from '../api'
 
 export function Avatar({ user, size = 40 }: { user: Pick<User, 'name' | 'avatarUrl'>; size?: number }) {
@@ -36,5 +37,5 @@ export function Stars({ score }: { score: number }) {
 }
 
 export const Empty = ({ title, children }: { title: string; children?: React.ReactNode }) => (
-  <div className="empty"><h3>{title}</h3>{children}</div>
+  <div className="empty"><Mascot mood="nap" size={130} /><h3>{title}</h3>{children}</div>
 )

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, date, mb, type Upload } from '../api'
 import { Badge, BookCover, Empty, type BadgeKind } from '../components/ui'
+import { LoadError } from '../components/StatusPage'
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const uploadBadge = (u: Upload): BadgeKind | null => (u.status === 'ready' ? null : u.status)
@@ -14,7 +15,6 @@ export async function startQuiz(quizId: number): Promise<number> {
 // eslint-disable-next-line react-refresh/only-export-components
 export const unitWord = (u: Pick<Upload, 'docType'>, n = 2) => (u.docType === 'book' ? 'chapter' : 'section') + (n === 1 ? '' : 's')
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const DOC_LABEL = { book: 'Book', paper: 'Research paper', report: 'Report' } as const
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -29,12 +29,12 @@ type Filter = 'all' | 'processing' | 'failed'
 
 export default function Uploads() {
   const [list, setList] = useState<Upload[] | null>(null)
-  const [error, setError] = useState('')
+  const [loadErr, setLoadErr] = useState<unknown>(null)
   const [filter, setFilter] = useState<Filter>('all')
 
   useEffect(() => {
     let stop = false
-    const load = () => api<Upload[]>('/api/uploads').then(l => { if (!stop) setList(l) }).catch(e => setError(e.message))
+    const load = () => api<Upload[]>('/api/uploads').then(l => { if (!stop) { setList(l); setLoadErr(null) } }).catch(e => { if (!stop) setLoadErr(e) })
     load()
     const t = setInterval(load, 5000) // pick up uploads that finish processing
     return () => { stop = true; clearInterval(t) }
@@ -49,8 +49,7 @@ export default function Uploads() {
         <Link to="/" className="btn btn-primary">Upload a PDF</Link>
       </div>
       <Filters value={filter} onChange={setFilter} options={['all', 'processing', 'failed']} counts={{ all: list?.length ?? 0, processing: list?.filter(u => u.status === 'processing').length ?? 0, failed: list?.filter(u => u.status === 'failed').length ?? 0 }} />
-      {error && <p className="form-error">{error}</p>}
-      {list === null ? <p className="muted">Loading…</p> : shown.length === 0 ? (
+      {loadErr && list === null ? <LoadError err={loadErr} /> : list === null ? <p className="muted">Loading…</p> : shown.length === 0 ? (
         <Empty title={list.length ? 'Nothing here' : 'No uploads yet'}>{!list.length && <p>Upload a PDF from the <Link to="/">home page</Link> to get your first quiz.</p>}</Empty>
       ) : (
         <ul className="cards">
