@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../App'
+import ShelfBackdrop from '../components/ShelfBackdrop'
 
 const OAUTH_ERRORS: Record<string, string> = {
   google: 'Google sign-in did not finish. Try again.',
@@ -31,6 +32,7 @@ function AuthCard({ mode }: { mode: 'login' | 'signup' }) {
 
   return (
     <div className="auth">
+      <ShelfBackdrop />
       <div className="auth-intro">
         <h1>{mode === 'login' ? 'Welcome back to your shelf.' : 'Remember what you read.'}</h1>
         <p>Upload a book, paper or report, get quizzes written from its pages, and retake it until the ideas stick.</p>
